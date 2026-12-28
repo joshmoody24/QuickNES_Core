@@ -6382,6 +6382,26 @@ static void oam_address_code(void)
    op_abs(0x4C, CODE + pc);
 }
 
+/* Instructions over the end of a page: LDA # at $07FF, where RAM begins again, and a JMP
+ * at $7FFE with its last byte in PRG */
+static void page_end_code(void)
+{
+   store(0x07FF, 0xA9);
+   store(0x0000, 0x55);
+   store(0x0001, 0x60);
+   op_abs(0x20, 0x07FF);
+   op(0x85, 0x50);
+   store(0x7FFE, 0x4C);
+   store(0x7FFF, 0x60);
+   store(0x0060, 0xE6);                         /* $8000 has 0: INC $51, then stay */
+   store(0x0061, 0x51);
+   store(0x0062, 0x4C);
+   store(0x0063, 0x62);
+   store(0x0064, 0x00);
+   store(0x0051, 0x00);
+   op_abs(0x4C, 0x7FFE);
+}
+
 static void test_timing(void)
 {
 #define REVISION(name, sub) \
@@ -6402,6 +6422,8 @@ static void test_timing(void)
    };
    static const case_t taken = TIMING("0: the IRQ of a sample is taken back");
    static const case_t ppu   = TIMING("0: an opcode from the registers of the PPU");
+   static const case_t ends  = { "2: instructions over the end of a page", 2, 0, 2, 1,
+      { { 0x0040, 0 } }, { X, X, X, X }, { X, X, X, X, X, X, X, X }, 0, 0 };
    static const case_t bars  = TIMING("0: 13 palettes in a frame");
    static const case_t blank_color = { "0: a color that an address selects, and gray ones", 0, -1, 2, 1,
       { { 0x0040, 0 } }, { X, X, X, X }, { X, X, X, X, X, X, X, X }, 0, 0 };
@@ -6502,6 +6524,11 @@ static void test_timing(void)
    ok       = play(&ppu) && ram(0x50) == 0x55 && ram(0x51) == 0x5A;
    c.unload_game();
    check(ok, ppu.name);
+
+   own_code = page_end_code;
+   ok       = play(&ends) && ram(0x50) == 0x55 && ram(0x51) == 1;
+   c.unload_game();
+   check(ok, ends.name);
 
    own_code = bars_code;
    ok       = play(&bars) && colors_down >= 13;

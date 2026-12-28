@@ -74,7 +74,7 @@ typedef struct nes_cpu
 	/* The operand of an instruction at its very end, as crashed games can have */
 	uint8_t low_mem_end [8];
 	
-	/* An instruction from the PPU's registers, but for its first byte */
+	/* An instruction from the PPU's registers, or over the end of a page */
 	uint8_t fetched [4];
 } nes_cpu_t;
 

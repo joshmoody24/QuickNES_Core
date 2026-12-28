@@ -431,6 +431,14 @@ loop:
 	if ( clock_count >= TO_CLOCK( cpu->clock_limit ) )
 		goto stop;
 	
+	if ( ((pc + 1) & (nes_cpu_page_size - 1)) < 2 )
+	{
+		/* It goes on in the next page, which can be mapped to anything */
+		cpu->fetched [0] = page [pc - 1];
+		cpu->fetched [1] = *nes_cpu_get_code( cpu, pc & 0xFFFF );
+		cpu->fetched [2] = *nes_cpu_get_code( cpu, (pc + 1) & 0xFFFF );
+		page = cpu->fetched - (pc - 1);
+	}
 	data = page [pc];
 	
 execute:
