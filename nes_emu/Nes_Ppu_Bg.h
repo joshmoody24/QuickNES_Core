@@ -97,7 +97,7 @@ for ( ;; )
 	
 	count = count2;
 	count2 = 0;
-	addr -= 32;
+	addr = (addr - 32) & 0x3ff;
 	attr_table = attr_table - nametable + nametable2;
 	nametable = nametable2;
 	if ( !count )

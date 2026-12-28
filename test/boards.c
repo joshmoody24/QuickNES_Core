@@ -6176,6 +6176,31 @@ static void no_hit_code(void)
    op_abs(0x4C, loop);
 }
 
+/* Every line is column 31 of row 31, where tiles are the end of the attributes, with the
+ * left column off. All of the nametable is the same. */
+static unsigned everywhere;
+
+static void last_column_code(void)
+{
+   unsigned loop;
+   store(0x2000, 0x00);
+   store(0x2001, 0x00);
+   fill(0x0000, 0x100, 0x00);
+   fill(0x0100, 0x100, 0x00);
+   fill(0x0200, 0x100, 0x00);
+   fill(0x0300, 0x100, 0x00);
+   fill(0x0010, 0x08, 0xFF);
+   for (loop = 0; loop < 4; loop++)
+      fill(0x2000 + loop * 0x100, 0x100, everywhere);
+   fill(0x3F00, 0x10, 0x30);
+   fill(0x3F00, 0x01, 0x0F);
+   ppu_addr(0x03FF);
+   store(0x2001, 0x08);
+   loop = CODE + pc;
+   ppu_addr(0x03FF);
+   op_abs(0x4C, loop);
+}
+
 /* Two colors, $2001 and an address, with nothing on the screen */
 static unsigned blank_colors[4];
 
@@ -6405,6 +6430,8 @@ static void test_timing(void)
    static const case_t bars  = TIMING("0: 13 palettes in a frame");
    static const case_t blank_color = { "0: a color that an address selects, and gray ones", 0, -1, 2, 1,
       { { 0x0040, 0 } }, { X, X, X, X }, { X, X, X, X, X, X, X, X }, 0, 0 };
+   static const case_t last  = { "0: the end of the attributes as tiles", 0, -1, 2, 0,
+      { { 0x0040, 0 } }, { X, X, X, X }, { X, X, X, X, X, X, X, X }, 0, 0 };
    static const case_t only  = { "4: lines are counted with only sprites", 4, -1, 2, 1,
       { { 0x0040, 0 } }, { X, X, X, X }, { X, X, X, X, X, X, X, X }, 0, 0 };
    static const unsigned colors[5][4] = {
@@ -6512,6 +6539,16 @@ static void test_timing(void)
    ok       = play(&miss) && ram(0x51) > 1 && !ram(0x50);
    c.unload_game();
    check(ok, miss.name);
+
+   own_code = last_column_code;
+   ok       = 1;
+   for (everywhere = 0; everywhere < 2; everywhere++)
+   {
+      ok              = play(&last) && ok;
+      got[everywhere] = pixels[0];
+      c.unload_game();
+   }
+   check(ok && got[0] != got[1], last.name);
 
    own_code = blank_color_code;
    ok       = 1;
