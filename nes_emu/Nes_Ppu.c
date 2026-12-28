@@ -506,6 +506,10 @@ static int32_t recalc_sprite_max( nes_ppu_t* ppu, int scanline )
 	uint8_t sprite_max_scanlines [256 + 16];
 	uint32_t any_hits;
 	
+	/* a Dendy has 51 lines after the picture */
+	if ( scanline >= max_scanline_count )
+		return 0;
+	
 	/* recalculate sprites per scanline. Sprites that start above 'scanline'
 	or reach past the last line are counted into the entries around the ones
 	searched, so every entry starts out defined. */
